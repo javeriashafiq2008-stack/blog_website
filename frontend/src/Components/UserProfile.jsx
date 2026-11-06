@@ -8,10 +8,12 @@ import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import { updateProfile, uploadProfileImage } from "./Features/authenticationSlice";
 import PageLoader from "./UI/PageLoader";
 import { getImageUrl, getUserId } from "../utils/imageUtils";
+import { useDemoMode } from "../demo/useDemoMode";
 
 function UserProfile() {
   const dispatch = useDispatch();
   const fileInputRef = useRef(null);
+  const demo = useDemoMode();
 
   const user = useSelector((state) => state.authentication.authentication.user);
   const loading = useSelector((state) => state.authentication.loading);
@@ -75,6 +77,12 @@ function UserProfile() {
   return (
     <Box sx={{ bgcolor: "background.default", py: { xs: 4, md: 6 }, px: 2 }}>
       <Box sx={{ maxWidth: 680, mx: "auto", display: "flex", flexDirection: "column", gap: 3 }}>
+        {demo.active && (
+          <Alert severity="info" sx={{ borderRadius: 2 }}>
+            Demo profile — edits and photo uploads are saved in this browser
+            only. The seeded demo password stays unchanged.
+          </Alert>
+        )}
         <Box sx={{ bgcolor: "background.paper", borderRadius: 3, border: "1px solid", borderColor: "divider", p: { xs: 3, md: 4 } }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 3, flexWrap: "wrap" }}>
             <Box sx={{ position: "relative" }}>
@@ -106,7 +114,7 @@ function UserProfile() {
             <Box sx={{ flex: 1 }}>
               <Typography variant="h5" sx={{ fontWeight: 700, letterSpacing: "-0.02em" }}>{user?.name}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{user?.email}</Typography>
-              <Chip label={user?.role} size="small" sx={{ bgcolor: "background.default", fontWeight: 600, textTransform: "capitalize" }} />
+              <Chip label={user?.role || "reader"} size="small" sx={{ bgcolor: "background.default", fontWeight: 600, textTransform: "capitalize" }} />
             </Box>
           </Box>
         </Box>
@@ -158,7 +166,7 @@ function UserProfile() {
             <Divider />
             <Box sx={{ display: "flex", justifyContent: "space-between" }}>
               <Typography variant="body2" color="text.secondary">Account Type</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600, textTransform: "capitalize" }}>{user?.role}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600, textTransform: "capitalize" }}>{user?.role || "reader"}</Typography>
             </Box>
           </Box>
         </Box>

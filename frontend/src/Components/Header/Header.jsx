@@ -15,6 +15,8 @@ import {
   ListItemText,
   Divider,
   Button,
+  Avatar,
+  Chip,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
@@ -25,6 +27,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useSelector, useDispatch } from "react-redux";
 import { logout } from "../Features/authenticationSlice";
+import { getImageUrl } from "../../utils/imageUtils";
 
 export default function Header() {
   const theme = useTheme();
@@ -34,7 +37,11 @@ export default function Header() {
   const [searchParams] = useSearchParams();
 
   const token = useSelector((state) => state.authentication.authentication.token);
+  const user = useSelector((state) => state.authentication.authentication.user);
   const auth = !!token;
+  const role = !user?.role || user?.role === "user" ? "reader" : user?.role;
+  const isAuthor = role === "author" || role === "admin";
+  const isAdmin = role === "admin";
 
   const [anchorEl, setAnchorEl] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -57,8 +64,9 @@ export default function Header() {
   };
 
   const navLinks = [
-    ...(auth ? [{ label: "Write", to: "/create" }] : []),
-    ...(auth ? [{ label: "Dashboard", to: "/author" }] : []),
+    ...(auth && isAuthor ? [{ label: "Write", to: "/create" }] : []),
+    ...(auth && isAuthor ? [{ label: "Dashboard", to: "/author" }] : []),
+    ...(auth && isAdmin ? [{ label: "Admin", to: "/admin" }] : []),
     ...(!auth
       ? [
           { label: "Sign In", to: "/login" },
@@ -201,13 +209,25 @@ export default function Header() {
                 onClick={(e) => setAnchorEl(e.currentTarget)}
                 aria-label="Account menu"
                 sx={{
+                  p: 0.5,
                   border: "1px solid",
                   borderColor: "divider",
                   transition: "all 0.2s ease",
                   "&:hover": { borderColor: "text.primary", bgcolor: "action.hover" },
                 }}
               >
-                <AccountCircle />
+                {user?.profileImage ? (
+                  <Avatar
+                    src={getImageUrl(user.profileImage)}
+                    sx={{ width: 28, height: 28 }}
+                  />
+                ) : (
+                  <Avatar
+                    sx={{ width: 28, height: 28, bgcolor: "primary.main", fontSize: 13, fontWeight: 700 }}
+                  >
+                    {(user?.name || user?.email || "U").charAt(0).toUpperCase()}
+                  </Avatar>
+                )}
               </IconButton>
               <Menu
                 anchorEl={anchorEl}
@@ -215,14 +235,48 @@ export default function Header() {
                 onClose={() => setAnchorEl(null)}
                 slotProps={{
                   paper: {
-                    sx: { mt: 1, minWidth: 160, borderRadius: 2, border: "1px solid", borderColor: "divider" },
+                    sx: { mt: 1.5, minWidth: 200, borderRadius: 2.5, border: "1px solid", borderColor: "divider", p: 0.5 },
                   },
                 }}
               >
+                <Box sx={{ px: 2, py: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    {user?.name || user?.email?.split("@")[0]}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                    {user?.email}
+                  </Typography>
+                  <Chip
+                    label={user?.role || "reader"}
+                    size="small"
+                    sx={{
+                      mt: 0.75,
+                      textTransform: "capitalize",
+                      fontWeight: 700,
+                      fontSize: "0.7rem",
+                      height: 20,
+                      bgcolor: "background.default",
+                    }}
+                  />
+                </Box>
+                <Divider sx={{ my: 1 }} />
                 <MenuItem component={Link} to="/profile" onClick={() => setAnchorEl(null)}>
-                  Profile
+                  Profile & Settings
                 </MenuItem>
-                <MenuItem onClick={handleLogout}>Logout</MenuItem>
+                {isAuthor && (
+                  <MenuItem component={Link} to="/author" onClick={() => setAnchorEl(null)}>
+                    Author Studio
+                  </MenuItem>
+                )}
+                {isAdmin && (
+                  <MenuItem component={Link} to="/admin" onClick={() => setAnchorEl(null)}>
+                    Admin Console
+                  </MenuItem>
+                )}
+                <Divider sx={{ my: 1 }} />
+                <MenuItem onClick={handleLogout} sx={{ color: "error.main", fontWeight: 600 }}>
+                  Logout
+                </MenuItem>
               </Menu>
             </>
           )}

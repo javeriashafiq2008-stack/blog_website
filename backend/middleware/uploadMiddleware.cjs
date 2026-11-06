@@ -2,20 +2,49 @@ const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("cloudinary").v2;
 
-cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+const path = require("path");
+const fs = require("fs");
 
-const storage = new CloudinaryStorage({
-    cloudinary,
-    params: {
-        folder: "uploads",
-        allowed_formats: ["jpg", "png", "jpeg", "webp"],
-        resource_type: "image",
-    },
-});
+const hasCloudinary = Boolean(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+    process.env.CLOUDINARY_API_KEY &&
+    process.env.CLOUDINARY_API_SECRET
+);
+
+let storage;
+
+if (hasCloudinary) {
+    cloudinary.config({
+        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET,
+    });
+
+    storage = new CloudinaryStorage({
+        cloudinary,
+        params: {
+            folder: "uploads",
+            allowed_formats: ["jpg", "png", "jpeg", "webp"],
+            resource_type: "image",
+        },
+    });
+} else {
+    const uploadsDir = path.resolve(__dirname, "../uploads");
+    if (!fs.existsSync(uploadsDir)) {
+        fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+
+    storage = multer.diskStorage({
+        destination: (req, file, cb) => {
+            cb(null, uploadsDir);
+        },
+        filename: (req, file, cb) => {
+            const ext = path.extname(file.originalname).toLowerCase() || ".jpg";
+            const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+            cb(null, uniqueSuffix + ext);
+        },
+    });
+}
 
 const fileFilter = (req, file, callback) => {
     if (file.mimetype.startsWith("image")) {
@@ -44,6 +73,13 @@ const uploadSingle = (fieldName) => (req, res, next) => {
         if (err) {
             return res.status(400).json({ message: err.message || "Upload failed" });
         }
+
+        // Disk storage writes to an absolute directory for reliability, but the
+        // database should store a portable URL the frontend can resolve.
+        if (!hasCloudinary && req.file?.path) {
+            req.file.path = `/uploads/${path.basename(req.file.path)}`;
+        }
+
         next();
     });
 };

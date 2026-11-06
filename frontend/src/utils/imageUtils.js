@@ -1,9 +1,19 @@
-const API_BASE = "http://localhost:3000";
+import { API_ORIGIN } from "../Components/Services/api";
 
-export function getImageUrl(path, fallback = "https://placehold.co/600x400/f5f5f5/a3a3a3?text=No+Image") {
+export const DEFAULT_IMAGE = "/demo/covers/general.jpg";
+
+/**
+ * Cover images are stored either as absolute URLs (Cloudinary), public demo
+ * assets (/demo/covers/...), or API-relative upload paths (/uploads/...).
+ */
+export function getImageUrl(path, fallback = DEFAULT_IMAGE) {
   if (!path) return fallback;
-  if (path.startsWith("http")) return path;
-  return `${API_BASE}/${path.replace(/^\//, "")}`;
+  const value = String(path).trim();
+  if (!value) return fallback;
+  if (/^(https?:|data:|blob:)/i.test(value)) return value;
+  if (value.startsWith("/uploads/")) return `${API_ORIGIN}${value}`;
+  if (value.startsWith("/")) return value;
+  return `${API_ORIGIN}/${value.replace(/^\/+/, "")}`;
 }
 
 export function getUserId(user) {

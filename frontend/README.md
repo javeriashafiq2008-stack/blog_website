@@ -1,16 +1,31 @@
-# React + Vite
+# Readium — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite + Material UI client for the Readium blog.
 
-Currently, two official plugins are available:
+The full project documentation (demo mode, demo accounts, XAMPP backend setup, and Vercel deployment) lives in the [root README](../README.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Quick start
 
-## React Compiler
+```bash
+npm install
+copy .env.example .env   # optional (macOS/Linux: cp .env.example .env)
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Local API: `http://localhost:3000/blogapp`
+- Dev server: `http://localhost:5173`
+- Demo mode: run with `?demo=1`, or set `VITE_DEMO_MODE=true`, or build without `VITE_API_URL`
 
-## Expanding the ESLint configuration
+## Scripts
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | ESLint |
+| `npm run test:demo` | Headless smoke test of the demo data layer |
+
+## Vercel
+
+Deploy this folder as the Vercel Root Directory. `vercel.json` handles SPA rewrites. With no environment variables the build runs entirely on the bundled demo content.

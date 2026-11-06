@@ -21,8 +21,8 @@ const User = sequelize.define('User', {
     allowNull: true
   },
   role: {
-    type: DataTypes.STRING,
-    defaultValue: 'user',
+    type: DataTypes.ENUM('reader', 'author', 'admin'),
+    defaultValue: 'reader',
     allowNull: false
   },
   profileImage: {

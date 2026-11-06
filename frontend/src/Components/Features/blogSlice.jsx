@@ -1,57 +1,72 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import api from "../Services/api";
+import { blogService } from "../../services/blogService";
+
+const messageFrom = (error, fallback) =>
+  error?.message || (typeof error === "string" ? error : fallback);
+
+export const getMyBlogs = createAsyncThunk("blogs/getMyBlogs", async (_, thunkAPI) => {
+  try {
+    return await blogService.mine();
+  } catch (error) {
+    return thunkAPI.rejectWithValue(messageFrom(error, "Error fetching your blogs"));
+  }
+});
 
 // GET ALL BLOGS
-export const getBlogs = createAsyncThunk("blogs/getBlogs", async (_, thunkAPI) => {
+export const getBlogs = createAsyncThunk("blogs/getBlogs", async (params = {}, thunkAPI) => {
   try {
-    const response = await api.get("/blogs");
-    return response.data.data;
+    return await blogService.list(params);
   } catch (error) {
-    return thunkAPI.rejectWithValue(error.response?.data || "Error fetching blogs");
+    return thunkAPI.rejectWithValue(messageFrom(error, "Error fetching blogs"));
   }
 });
 
 // GET SINGLE BLOG
 export const getBlog = createAsyncThunk("blogs/getBlog", async (id, thunkAPI) => {
   try {
-    const response = await api.get(`/blogs/${id}`);
-    return response.data.data;
+    return await blogService.get(id);
   } catch (error) {
-    return thunkAPI.rejectWithValue(error.response?.data || "Error fetching blog");
+    return thunkAPI.rejectWithValue(messageFrom(error, "Error fetching blog"));
   }
 });
 
 // CREATE BLOG
 export const createBlog = createAsyncThunk("blogs/createBlog", async (formData, thunkAPI) => {
   try {
-    const response = await api.post("/blogs", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    return response.data.data;
+    return await blogService.create(formData);
   } catch (error) {
-    return thunkAPI.rejectWithValue(error.response?.data || "Error creating blog");
+    return thunkAPI.rejectWithValue(messageFrom(error, "Error creating blog"));
   }
 });
 
 // UPDATE BLOG
-export const updateBlog = createAsyncThunk("blogs/updateBlog", async ({ id, formData }, thunkAPI) => {
-  try {
-    const response = await api.patch(`/blogs/${id}`, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    return response.data.data;
-  } catch (error) {
-    return thunkAPI.rejectWithValue(error.response?.data || "Error updating blog");
+export const updateBlog = createAsyncThunk(
+  "blogs/updateBlog",
+  async ({ id, formData }, thunkAPI) => {
+    try {
+      return await blogService.update(id, formData);
+    } catch (error) {
+      return thunkAPI.rejectWithValue(messageFrom(error, "Error updating blog"));
+    }
   }
-});
+);
 
 // DELETE BLOG
 export const deleteBlog = createAsyncThunk("blogs/deleteBlog", async (id, thunkAPI) => {
   try {
-    await api.delete(`/blogs/${id}`);
+    await blogService.remove(id);
     return id;
   } catch (error) {
-    return thunkAPI.rejectWithValue(error.response?.data || "Error deleting blog");
+    return thunkAPI.rejectWithValue(messageFrom(error, "Error deleting blog"));
+  }
+});
+
+// LIKE BLOG
+export const likeBlog = createAsyncThunk("blogs/likeBlog", async (id, thunkAPI) => {
+  try {
+    return await blogService.like(id);
+  } catch (error) {
+    return thunkAPI.rejectWithValue(messageFrom(error, "Error liking blog"));
   }
 });
 
@@ -59,16 +74,40 @@ export const deleteBlog = createAsyncThunk("blogs/deleteBlog", async (id, thunkA
 const initialState = {
   loading: false,
   blogs: [],
+  myBlogs: [],
   blog: null,
   error: null,
+};
+
+const mergePublicPost = (blogs, post) => {
+  const without = blogs.filter((blog) => blog.id !== post.id);
+  return post.status === "published" ? [post, ...without] : without;
 };
 
 // SLICE
 const blogSlice = createSlice({
   name: "blogSlice",
   initialState,
-  reducers: {},
+  reducers: {
+    clearBlogError: (state) => {
+      state.error = null;
+    },
+  },
   extraReducers: (builder) => {
+    // GET MY BLOGS
+    builder
+      .addCase(getMyBlogs.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(getMyBlogs.fulfilled, (state, action) => {
+        state.loading = false;
+        state.myBlogs = action.payload;
+      })
+      .addCase(getMyBlogs.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      });
 
     // GET ALL BLOGS
     builder
@@ -108,7 +147,8 @@ const blogSlice = createSlice({
       })
       .addCase(createBlog.fulfilled, (state, action) => {
         state.loading = false;
-        state.blogs = [...state.blogs, action.payload];
+        state.blogs = mergePublicPost(state.blogs, action.payload);
+        state.myBlogs = [action.payload, ...state.myBlogs.filter((blog) => blog.id !== action.payload.id)];
       })
       .addCase(createBlog.rejected, (state, action) => {
         state.loading = false;
@@ -123,9 +163,11 @@ const blogSlice = createSlice({
       })
       .addCase(updateBlog.fulfilled, (state, action) => {
         state.loading = false;
-        state.blogs = state.blogs.map((blog) =>
+        state.blogs = mergePublicPost(state.blogs, action.payload);
+        state.myBlogs = state.myBlogs.map((blog) =>
           blog.id === action.payload.id ? action.payload : blog
         );
+        if (state.blog?.id === action.payload.id) state.blog = action.payload;
       })
       .addCase(updateBlog.rejected, (state, action) => {
         state.loading = false;
@@ -141,12 +183,28 @@ const blogSlice = createSlice({
       .addCase(deleteBlog.fulfilled, (state, action) => {
         state.loading = false;
         state.blogs = state.blogs.filter((blog) => blog.id !== action.payload);
+        state.myBlogs = state.myBlogs.filter((blog) => blog.id !== action.payload);
+        if (state.blog?.id === action.payload) state.blog = null;
       })
       .addCase(deleteBlog.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       });
+
+    // LIKE BLOG
+    builder.addCase(likeBlog.fulfilled, (state, action) => {
+      if (state.blog && state.blog.id === action.payload.id) {
+        state.blog.likes = action.payload.likes;
+      }
+      state.blogs = state.blogs.map((blog) =>
+        blog.id === action.payload.id ? { ...blog, likes: action.payload.likes } : blog
+      );
+      state.myBlogs = state.myBlogs.map((blog) =>
+        blog.id === action.payload.id ? { ...blog, likes: action.payload.likes } : blog
+      );
+    });
   },
 });
 
+export const { clearBlogError } = blogSlice.actions;
 export default blogSlice.reducer;

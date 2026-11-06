@@ -2,9 +2,11 @@ import ReactDatePicker from "react-datepicker";
 import { useForm, Controller } from "react-hook-form";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
-import { Box, Typography, Button, TextField, Alert, Paper } from "@mui/material";
+import { Box, Typography, Button, TextField, Alert, Paper, Chip } from "@mui/material";
 import { useState } from "react";
 import { userLogin, userRegister } from "../Components/Features/authenticationSlice";
+import { useDemoMode } from "../demo/useDemoMode";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "../demo/demoContent";
 
 function ReuseableAuthenticationForm({
   fields = [{ name: "abc", type: "text", placeholder: "Backup Field" }],
@@ -12,7 +14,9 @@ function ReuseableAuthenticationForm({
 }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const demo = useDemoMode();
   const [serverError, setServerError] = useState("");
+  const [demoLoading, setDemoLoading] = useState(null);
 
   const {
     handleSubmit,
@@ -28,18 +32,62 @@ function ReuseableAuthenticationForm({
     setServerError("");
     try {
       if (handler === "register") {
-        await dispatch(userRegister({ name: data.name, email: data.email, password: data.password, role: "user" })).unwrap();
-        await dispatch(userLogin({ email: data.email, password: data.password })).unwrap();
+        await dispatch(
+          userRegister({
+            name: data.name,
+            email: data.email,
+            password: data.password,
+            role: "reader",
+          })
+        ).unwrap();
+        await dispatch(
+          userLogin({ email: data.email, password: data.password })
+        ).unwrap();
         navigate("/");
       } else if (handler === "login") {
-        await dispatch(userLogin({ email: data.email, password: data.password })).unwrap();
+        await dispatch(
+          userLogin({ email: data.email, password: data.password })
+        ).unwrap();
         navigate("/");
       }
     } catch (error) {
+      const message =
+        typeof error === "string"
+          ? error
+          : error?.message || "Something went wrong";
       if (handler === "login") {
-        setError("email", { type: "manual", message: "User not registered or incorrect credentials" });
+        setError("email", { type: "manual", message });
       }
-      setServerError(error?.message || "Something went wrong");
+      setServerError(
+        demo.active
+          ? `${message} In demo mode, try one of the demo accounts below.`
+          : message
+      );
+    }
+  };
+
+  const loginDemoAccount = async (account) => {
+    setServerError("");
+    setDemoLoading(account.key);
+    try {
+      await dispatch(
+        userLogin({ email: account.email, password: DEMO_PASSWORD })
+      ).unwrap();
+      navigate(
+        account.role === "admin"
+          ? "/admin"
+          : account.role === "author"
+          ? "/author"
+          : "/"
+      );
+    } catch (error) {
+      const message =
+        typeof error === "string"
+          ? error
+          : error?.message || "Failed to sign in.";
+      setServerError(message);
+    } finally {
+      setDemoLoading(null);
     }
   };
 
@@ -58,11 +106,34 @@ function ReuseableAuthenticationForm({
           borderColor: "divider",
         }}
       >
+        {demo.active && (
+          <Chip
+            label="Demo mode — no backend required"
+            size="small"
+            sx={{
+              display: "flex",
+              width: "fit-content",
+              mx: "auto",
+              mb: 2,
+              fontWeight: 700,
+              bgcolor: "background.default",
+              border: "1px solid",
+              borderColor: "divider",
+            }}
+          />
+        )}
+
         <Typography variant="h5" sx={{ textAlign: "center", fontWeight: 700, mb: 0.5, letterSpacing: "-0.02em" }}>
           {isRegister ? "Create Account" : "Welcome Back"}
         </Typography>
         <Typography variant="body2" sx={{ textAlign: "center", color: "text.secondary", mb: 3 }}>
-          {isRegister ? "Sign up to read and share stories" : "Sign in to continue your journey"}
+          {isRegister
+            ? demo.active
+              ? "Create a browser-only reader account to explore the demo"
+              : "Sign up to read and share stories"
+            : demo.active
+            ? "Sign in with a demo account, or use your own credentials"
+            : "Sign in to continue your journey"}
         </Typography>
 
         {serverError && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>{serverError}</Alert>}
@@ -75,13 +146,13 @@ function ReuseableAuthenticationForm({
               name={eachField.name}
               rules={{
                 required: `${eachField.placeholder} is required`,
-                ...(eachField.name === "password" && {
+                ...(isRegister && eachField.name === "password" && {
                   pattern: {
                     value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
                     message: "Min 8 chars with uppercase, lowercase, number & special character",
                   },
                 }),
-                ...(eachField.name === "confirmPassword" && {
+                ...(isRegister && eachField.name === "confirmPassword" && {
                   validate: (value) => value === password || "Passwords do not match",
                 }),
               }}
@@ -114,10 +185,54 @@ function ReuseableAuthenticationForm({
             />
           ))}
 
-          <Button type="submit" variant="contained" color="primary" fullWidth disabled={isSubmitting} sx={{ mt: 1, py: 1.5 }}>
+          <Button type="submit" variant="contained" color="primary" fullWidth disabled={isSubmitting} sx={{ mt: 1, py: 1.5, fontWeight: 700, borderRadius: 2 }}>
             {isSubmitting ? "Please wait..." : isRegister ? "Create Account" : "Sign In"}
           </Button>
         </Box>
+
+        {/* One-click demo accounts for reviewers, recruiters and clients */}
+        {!isRegister && (
+          <Box sx={{ mt: 4, pt: 3, borderTop: "1px solid", borderColor: "divider" }}>
+            <Typography variant="caption" sx={{ display: "block", textAlign: "center", fontWeight: 700, color: "text.secondary", letterSpacing: 1, textTransform: "uppercase", mb: 1.5 }}>
+              {demo.active ? "One-Click Demo Accounts" : "Seeded Demo Accounts"}
+            </Typography>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+              {DEMO_ACCOUNTS.map((account) => (
+                <Button
+                  key={account.email}
+                  variant="outlined"
+                  size="small"
+                  disabled={Boolean(demoLoading) || isSubmitting}
+                  onClick={() => loginDemoAccount(account)}
+                  sx={{
+                    justifyContent: "space-between",
+                    py: 1,
+                    px: 1.5,
+                    borderRadius: 2,
+                    borderColor: "divider",
+                    color: "text.primary",
+                    "&:hover": { borderColor: "text.primary", bgcolor: "action.hover" },
+                  }}
+                >
+                  <Box sx={{ textAlign: "left" }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {demoLoading === account.key ? "Opening..." : `${account.label} demo`}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
+                      {account.email}
+                    </Typography>
+                  </Box>
+                  <Typography variant="caption" sx={{ bgcolor: "background.default", px: 1, py: 0.5, borderRadius: 1, fontWeight: 600, color: "text.secondary" }}>
+                    {account.tagline.split(",")[0]}
+                  </Typography>
+                </Button>
+              ))}
+            </Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center", mt: 1.5 }}>
+              Password for every demo account: <strong>{DEMO_PASSWORD}</strong>
+            </Typography>
+          </Box>
+        )}
 
         <Typography variant="body2" sx={{ textAlign: "center", mt: 3, color: "text.secondary" }}>
           {isRegister ? "Already have an account? " : "Don't have an account? "}

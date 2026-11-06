@@ -9,7 +9,9 @@ import CreateBlog from "./Components/Createblog.jsx";
 import Singleblog from "./Components/Singleblog.jsx";
 import BlogForm from "./Components/Blogform.jsx";
 import ProtectedRoutes from "./Components/ProtectedRoutes.jsx";
+import RoleProtectedRoute from "./Components/RoleProtectedRoute.jsx";
 import AuthorDashboard from "./Components/Dashboards/AuthorDashboard.jsx";
+import AdminDashboard from "./Components/Dashboards/AdminDashboard.jsx";
 import UserProfile from "./Components/UserProfile.jsx";
 import NotFound from "./Components/UI/NotFound.jsx";
 
@@ -39,6 +41,15 @@ function App() {
           element: <ProtectedRoutes />,
           children: [
             {
+              path: "profile",
+              Component: UserProfile
+            }
+          ]
+        },
+        {
+          element: <RoleProtectedRoute allowedRoles={["author", "admin"]} />,
+          children: [
+            {
               path: "create",
               Component: CreateBlog
             },
@@ -49,10 +60,15 @@ function App() {
             {
               path: "author",
               Component: AuthorDashboard
-            },
+            }
+          ]
+        },
+        {
+          element: <RoleProtectedRoute allowedRoles={["admin"]} />,
+          children: [
             {
-              path: "profile",
-              Component: UserProfile
+              path: "admin",
+              Component: AdminDashboard
             }
           ]
         },

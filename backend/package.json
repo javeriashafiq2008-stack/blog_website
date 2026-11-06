@@ -12,5 +12,12 @@
     "nodemon": "^3.1.14",
     "sequelize": "^6.37.8",
     "validator": "^13.15.26"
+  },
+  "scripts": {
+    "start": "node server.cjs",
+    "dev": "nodemon server.cjs",
+    "db:setup": "node scripts/setupDb.cjs",
+    "db:check": "node scripts/checkDb.cjs",
+    "seed:demo": "node scripts/seedDemo.cjs"
   }
 }

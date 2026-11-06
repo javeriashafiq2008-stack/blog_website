@@ -16,7 +16,7 @@ export default function Footer() {
     >
       <Box sx={{ maxWidth: 1180, mx: "auto" }}>
         <Grid container spacing={4}>
-          <Grid item xs={12} md={5}>
+          <Grid size={{ xs: 12, md: 5 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.2, mb: 2 }}>
               <Box
                 sx={{
@@ -43,7 +43,7 @@ export default function Footer() {
             </Typography>
           </Grid>
 
-          <Grid item xs={6} md={3}>
+          <Grid size={{ xs: 6, md: 3 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2 }}>
               Explore
             </Typography>
@@ -60,7 +60,7 @@ export default function Footer() {
             </Box>
           </Grid>
 
-          <Grid item xs={6} md={4}>
+          <Grid size={{ xs: 6, md: 4 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2 }}>
               Account
             </Typography>

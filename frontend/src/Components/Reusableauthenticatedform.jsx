@@ -2,8 +2,10 @@ import ReactDatePicker from "react-datepicker";
 import { useForm, Controller } from "react-hook-form";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
-import { Box, Typography, Button, TextField, Alert, Paper, Chip } from "@mui/material";
+import { Box, Typography, Button, TextField, Alert, Paper, Chip, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { useState } from "react";
+import EditNoteIcon from "@mui/icons-material/EditNote";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
 import { userLogin, userRegister } from "../Components/Features/authenticationSlice";
 import { useDemoMode } from "../demo/useDemoMode";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "../demo/demoContent";
@@ -17,6 +19,7 @@ function ReuseableAuthenticationForm({
   const demo = useDemoMode();
   const [serverError, setServerError] = useState("");
   const [demoLoading, setDemoLoading] = useState(null);
+  const [selectedRole, setSelectedRole] = useState("reader");
 
   const {
     handleSubmit,
@@ -37,7 +40,7 @@ function ReuseableAuthenticationForm({
             name: data.name,
             email: data.email,
             password: data.password,
-            role: "reader",
+            role: selectedRole,
           })
         ).unwrap();
         await dispatch(
@@ -137,6 +140,71 @@ function ReuseableAuthenticationForm({
         </Typography>
 
         {serverError && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>{serverError}</Alert>}
+
+        {/* Role selector — only shown on the register form */}
+        {isRegister && (
+          <Box sx={{ mb: 1 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1, color: "text.secondary", textAlign: "center" }}>
+              I want to join as
+            </Typography>
+            <ToggleButtonGroup
+              value={selectedRole}
+              exclusive
+              onChange={(_, value) => { if (value) setSelectedRole(value); }}
+              fullWidth
+              sx={{ gap: 1 }}
+            >
+              <ToggleButton
+                value="reader"
+                sx={{
+                  flex: 1,
+                  py: 1.2,
+                  borderRadius: "10px !important",
+                  border: "1px solid",
+                  borderColor: "divider",
+                  flexDirection: "column",
+                  gap: 0.5,
+                  "&.Mui-selected": {
+                    bgcolor: "primary.main",
+                    color: "primary.contrastText",
+                    borderColor: "primary.main",
+                    "&:hover": { bgcolor: "primary.dark" },
+                  },
+                }}
+              >
+                <MenuBookIcon fontSize="small" />
+                <Typography variant="caption" fontWeight={700}>Reader</Typography>
+                <Typography variant="caption" sx={{ fontSize: 10, opacity: 0.8, lineHeight: 1.2 }}>
+                  Browse &amp; enjoy blogs
+                </Typography>
+              </ToggleButton>
+              <ToggleButton
+                value="author"
+                sx={{
+                  flex: 1,
+                  py: 1.2,
+                  borderRadius: "10px !important",
+                  border: "1px solid",
+                  borderColor: "divider",
+                  flexDirection: "column",
+                  gap: 0.5,
+                  "&.Mui-selected": {
+                    bgcolor: "primary.main",
+                    color: "primary.contrastText",
+                    borderColor: "primary.main",
+                    "&:hover": { bgcolor: "primary.dark" },
+                  },
+                }}
+              >
+                <EditNoteIcon fontSize="small" />
+                <Typography variant="caption" fontWeight={700}>Author</Typography>
+                <Typography variant="caption" sx={{ fontSize: 10, opacity: 0.8, lineHeight: 1.2 }}>
+                  Write &amp; publish blogs
+                </Typography>
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+        )}
 
         <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {fields.map((eachField) => (

@@ -30,8 +30,8 @@ const register = async (req, res) => {
       return res.status(409).json({ message: "Email already registered" });
     }
 
-    const allowedSelfRoles = ["reader", "user"];
-    const assignedRole = allowedSelfRoles.includes(role) ? "reader" : "reader";
+    const allowedSelfRoles = ["reader", "author"];
+    const assignedRole = allowedSelfRoles.includes(role) ? role : "reader";
 
     const hashedPassword = await bcrypt.hash(password, 12);
     const user = await User.create({
